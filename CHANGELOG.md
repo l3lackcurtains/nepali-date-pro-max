@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.0.0](https://github.com/l3lackcurtains/nepali-date-pro-max/compare/v3.0.0...v4.0.0) (2026-11-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* 2026-2027 toolchain upgrade and correctness fixes
+* 2.0.0 — Day.js-style locale system + calendar data overhaul
+
+### Features
+
+* 2.0.0 — Day.js-style locale system + calendar data overhaul ([8d49c27](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/8d49c2756b95d7bfa451a9c50108dd49509ebf87))
+* 2026-2027 toolchain upgrade and correctness fixes ([d755255](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/d7552550283168a48a7eed4d149f594e114d8604))
+* add comprehensive tests for Nepali date conversion and formatting ([9e07f42](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/9e07f425330dc910d098eac902f9017d33d8e4e1))
+* add locale-data helpers and enhance calendar cell formatting for bilingual support ([7bbd4de](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/7bbd4de162b2e259131bb383da84cb1a50d30006))
+* add subtraction methods and setters for NepaliDate class with comprehensive tests ([3cad706](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/3cad7063e03ad6f98995520be7838333a2b84a2a))
+* **distance:** enhance distance formatting functions to accept polymorphic inputs ([9128c82](https://github.com/l3lackcurtains/nepali-date-pro-max/commit/9128c82e87bc229b55bb9d786b5533ca5807fbf5))
+
 ## 3.0.0 — Calendar data corrections + locale-preserving setters
 
 > **Major release.** Several public behaviours change (calendar data corrections, stricter validation, `diffDays` truncation, locale-preserving setters). Read the *Changed (BREAKING)* list below before upgrading.
