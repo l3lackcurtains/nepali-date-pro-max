@@ -200,12 +200,24 @@ export function bsWeekday(year: number, month: number, day: number): number {
   return (((ANCHOR_WEEKDAY + days) % 7) + 7) % 7;
 }
 
-/** Day-of-year for a BS date (1..365 or 1..366). */
+/**
+ * Day-of-year for a BS date (1..365 or 1..366).
+ *
+ * @throws RangeError if the year is outside the supported range, the month is
+ * not 1..12, or the day does not exist in that month.
+ */
 export function bsDayOfYear(year: number, month: number, day: number): number {
-  if (year < FIRST_BS_YEAR || year > LAST_BS_YEAR) {
+  if (!Number.isInteger(year) || year < FIRST_BS_YEAR || year > LAST_BS_YEAR) {
     throw new RangeError(
       `BS year ${year} is outside supported range [${FIRST_BS_YEAR}, ${LAST_BS_YEAR}]`,
     );
+  }
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    throw new RangeError(`BS month ${month} is invalid (must be integer 1..12)`);
+  }
+  const dim = daysInBsMonth(year, month);
+  if (!Number.isInteger(day) || day < 1 || day > dim) {
+    throw new RangeError(`BS day ${day} is invalid for ${year}-${month} (1..${dim})`);
   }
   let n = day;
   for (let m = 1; m < month; m++) n += BS_YEAR_DATA[year]![m - 1]!;

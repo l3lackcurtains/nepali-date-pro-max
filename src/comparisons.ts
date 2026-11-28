@@ -187,15 +187,14 @@ export function areIntervalsOverlapping(
 /**
  * Returns a new instance at the start of the week. Default `weekStartsOn = 0`
  * (Sunday — the standard in Nepal).
+ *
+ * @throws RangeError if `weekStartsOn` is not an integer in 0..6.
  */
 export function startOfWeek(
   date: NepaliDate,
   options: { weekStartsOn?: number } = {},
 ): NepaliDate {
-  const start = options.weekStartsOn ?? 0;
-  const dow = date.getDay();
-  const diff = (dow - start + 7) % 7;
-  return date.addDays(-diff);
+  return date.startOfWeek(options);
 }
 
 /** Returns a new instance at the end of the week (last day, 6 days after start). */
@@ -203,25 +202,17 @@ export function endOfWeek(
   date: NepaliDate,
   options: { weekStartsOn?: number } = {},
 ): NepaliDate {
-  return startOfWeek(date, options).addDays(6);
+  return date.endOfWeek(options);
 }
 
 // ---------- start/end of day ----------
 
 /** Returns a new instance at 00:00:00.000 on the same calendar day. */
 export function startOfDay(date: NepaliDate): NepaliDate {
-  return NepaliDate.fromBs(date.getYear(), date.getMonth(), date.getDate());
+  return date.startOfDay();
 }
 
 /** Returns a new instance at 23:59:59.999 on the same calendar day. */
 export function endOfDay(date: NepaliDate): NepaliDate {
-  return NepaliDate.fromBs(
-    date.getYear(),
-    date.getMonth(),
-    date.getDate(),
-    23,
-    59,
-    59,
-    999,
-  );
+  return date.endOfDay();
 }

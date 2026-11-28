@@ -1,136 +1,104 @@
 # Changelog
 
-## 2.0.1 — Locale-data convenience + richer calendar cells (additive)
+## 3.0.0 — Calendar data corrections + locale-preserving setters
 
-> **Why:** consumers building bilingual calendar UIs were reaching into `getLocale("ne").months` and re-implementing per-cell digit conversion / AD month formatting on top of `getCalendarMonth`. Both have always been computable from existing primitives; this release exposes them directly.
+> **Major release.** Several public behaviours change (calendar data corrections, stricter validation, `diffDays` truncation, locale-preserving setters). Read the *Changed (BREAKING)* list below before upgrading.
 
-### Added
+> **Why:** the Bikram Sambat month-length table had drifted from the authoritative source, the
+> standalone (non-class) setter helpers silently reset a date's locale, and several helpers
+> accepted invalid input instead of throwing. All of these are now fixed and covered by tests.
 
-- **Top-level locale-data helpers** — accept a locale name string or `Locale` object, default to the global locale:
-  - `getMonthNames(locale?, length?: "long" | "short")` → 12-string array
-  - `getWeekdayNames(locale?, length?: "long" | "short" | "min")` → 7-string array
-  - `localizeDigits(value, locale?)` → numeric string in the locale's numeral system
-- **`CalendarDayCell.bsDayLocalized`** — BS day in the *active locale's* digit system. (`bsDayNepali` is unchanged: always Devanagari.)
-- **`CalendarDayCell.adMonthName`** + **`adMonthNameShort`** — full + short English Gregorian month name on every cell, so consumers can render an AD-month chip (e.g. `"Apr 13"`) without a separate `format()` pass.
-- **`CalendarMonth.yearLocalized`** — BS year in the active locale's digit system. (`yearNepali` is unchanged: always Devanagari.)
-- **`getCalendarDay(date, options)`** now accepts `options.locale`.
-- **10 new tests** covering the helpers and the new cell/month fields.
+### Fixed
 
-### Changed
-
-Nothing breaking. All previously documented field shapes and function signatures are preserved; new fields are additive on the existing objects.
-
----
-
-## 2.0.0 — Day.js-style locale system (BREAKING)
-
-> **Why:** the locale story was inconsistent across the API — some functions had a `nepali: true` flag, others had `*Nepali` siblings, and the `NepaliDate` class shipped both `format()` + `formatNepali()` plus `getMonthName()` + `getMonthNameNepali()`. Day.js solves this with a single locale registry and a chainable `.locale()` setter, and that's what the library now uses everywhere. Released only hours after `1.0.0`, so the cleanup ships as a hard break rather than a deprecation tail.
-
-### Added
-
-- **Locale registry.** `Locale` interface with `name`, `months`/`monthsShort`, `weekdays`/`weekdaysShort`/`weekdaysMin`, a `digits` converter, and an optional `relativeTime` phrasebook (used by `formatDistance` / `formatRelative`).
-- **Built-in `"en"` and `"ne"` locales** — Roman + ASCII digits and Devanagari + Devanagari digits, respectively.
-- **Global locale**: `NepaliDate.locale()` / `NepaliDate.locale(name)` (Day.js-style getter/setter), with functional aliases `getGlobalLocale` / `setGlobalLocale`.
-- **Per-instance locale**: `d.locale()` reads the resolved locale, `d.locale(name)` returns a NEW immutable instance — locale is **threaded through every chained operation** (`addDays`, `addMonths`, `setYear`, `startOfMonth`, `addMilliseconds`, …).
-- **Custom locales** via `registerLocale(locale)`; inspect with `getLocale` / `hasLocale` / `listLocales`.
-- **`DistanceOptions`** type — `formatDistance`, `formatDistanceToNow`, and `formatRelative` now accept `{ locale }`.
-- **README "🌐 Locale" section** and updated `llms.txt` covering the new model.
-- **24 new locale tests** covering global default, instance override, chain propagation, custom locale registration, and calendar pickup.
+- **BS 2084 / 2085 / 2086 month lengths were stale.** The library documents itself as aligned
+  with the authoritative table at [subeshb1/Nepali-Date](https://github.com/subeshb1/Nepali-Date);
+  that table was corrected on **2026-10-26** (commit `fa1aad70`, *"fix(ISS-73): month days for
+  2084-2086"*) and this package still carried the pre-fix rows. Effect: BS 2084 was off by one
+  day from Jestha onward, **Baisakh 1, 2085 was AD 2028-04-14 instead of 2028-04-13**, and
+  BS 2086 was off by a day from Magh onward. Confirmed independently against the
+  `sonill/nepali-dates` and `amitgaru/nepali-datetime` tables.
+- **BS 1981 / 1997 / 1998 month lengths were wrong** — three transcription slips in the
+  hand-curated 1975–1999 block. Both independent references agree against the old rows. Year
+  totals stay 365, so only intra-year dates shift: 1981 Chaitra 1 moved to AD 1925-03-14,
+  1997 Shrawan 1 to AD 1940-07-16, 1998 Ashwin 1 to AD 1941-09-16.
+- **`bsDayOfYear()` did not validate month/day** — `bsDayOfYear(2080, 13, 5)` returned `370`,
+  `(2080, 1, 99)` returned `99`, `(2080, 0, 5)` returned `5`, `(2080.5, 1, 5)` returned `5`.
+  It now throws a `RangeError`, matching `bsFromDayOfYear`.
+- **Standalone `setDayOfYear()` had no validation** — `setDayOfYear(d, 0)` silently produced
+  `2080-12-30` and `setDayOfYear(d, 400)` silently rolled into 2082. It now throws a `RangeError`.
+- **The standalone setter helpers silently dropped the instance locale.** `setYear`, `setMonth`,
+  `setDate`, `setDay`, `setHours`, `setMinutes`, `setSeconds`, `setMilliseconds`, `startOfDay`
+  and `endOfDay` rebuilt the date via `NepaliDate.fromBs(...)`, which resets the locale — a
+  `.locale("ne")` date came back as `"en"`. They now delegate to the class methods, which
+  preserve it.
+- **`diffDays()` rounded instead of truncating** — 23:00 vs 01:00 *on the same calendar day*
+  reported 1 day apart, and a 12-hour gap reported 1 day. It now truncates toward zero,
+  consistent with `differenceInHours/Minutes/Seconds` and date-fns.
+- **`differenceIn*` could return `-0`** — `sign * Math.max(0, 0)` produced `-0`, which fails
+  `Object.is(x, 0)` and `expect(x).toBe(0)`. Same for `differenceInWeeks/Hours/Minutes/Seconds/Years`
+  on sub-unit gaps. Normalised through a shared `wholeUnits()` helper.
+- **`getCalendarMonth(1975, 1)` and `getCalendarMonth(2099, 12)` threw** — the adjacent-month
+  padding cells fall outside the supported range. `getCalendarYear(1975)` / `getCalendarYear(2099)`
+  threw too. Out-of-range padding cells are now emitted as empty slots (the same `bs.year === 0`
+  sentinel `padding: false` already used).
+- **Enumerators threw at the range boundary** — `eachMonthOfInterval` ending in BS 2099-12
+  threw *"addMonths: result BS year 2100 is outside supported range"*; `eachBsMonthInAdRange`
+  did the same; `eachWeekOfInterval` threw when the interval ended in the last supported week or
+  started in the first (whose week-start predates the range). They now stop/skip at the boundary.
+- **English relative-time phrases were not pluralised** — `inNDays(1)` produced `"in 1 days"` and
+  `nDaysAgo(1)` produced `"1 days ago"`. Now `"in 1 day"` / `"1 day ago"`.
+- **`formatRelative(date, base)` was relative to *now*, not to `base`** — with an explicit base,
+  "the day before the base" rendered `"1 days ago"` instead of `"yesterday"`. Every phrase is
+  now base-relative, which also removes the wall-clock dependency.
+- **`weekStartsOn` was not validated** in `startOfWeek` / `setDay` (`weekStartsOn: 7` silently
+  behaved like `0`). Now a `RangeError`.
+- Three `@example` blocks documented outputs the code did not produce (`eachBsDayInAdRange` claimed
+  `"13 Baishakh 2081"` for AD 2024-04-13, which *is* Baishakh 1; `formatDistanceToNow` claimed
+  `"१ दिन पछि"` where the 24–42 h bucket renders *"about 1 day"*). Examples fixed.
 
 ### Changed (BREAKING)
 
-- `formatBs(date, pattern, options?)` — `options.nepali` removed. Use `options.locale: "en" | "ne" | Locale`.
-- `NepaliDate#format(pattern, options?)` — uses the instance's locale by default; `options.locale` overrides.
-- `NepaliDate#getMonthName()` / `getDayName()` — now follow the active locale instead of always returning Roman.
-- `formatFiscalYear(fy, options?)` — `options.nepali` removed. Use `options.locale`.
-- `RangeConvertOptions.nepali` removed; use `RangeConvertOptions.locale` (inherited from `FormatOptions`).
-- `getCalendarMonth/Year/Day` — `options.locale` defaults from the global locale (was hard-coded `"en"`).
-- `NepaliDateDetails` — dropped `weekdayNameNepali` and `monthNameNepali`; added `locale` field. Use `.locale("ne").getDetails()` if you need both forms.
+- BS dates in the affected years now resolve to different AD dates (see above). This is a
+  **data correction**, not a regression — the old values were wrong.
+- `bsDayOfYear()` and `setDayOfYear()` now throw a `RangeError` on invalid input.
+- The standalone setter helpers now preserve the instance locale.
+- `diffDays()` truncates toward zero for sub-day differences.
+- `differenceIn*` never returns `-0`.
+- `getCalendarMonth` / `getCalendarYear` at the range edges no longer throw.
+- The interval enumerators no longer throw at the range boundary.
+- `formatRelative(date, base)` is now base-relative.
+- `weekStartsOn` outside 0–6 now throws a `RangeError` in `startOfWeek` / `setDay`.
 
-### Removed (BREAKING)
+### Added
 
-- `NepaliDate#formatNepali()` → `d.locale("ne").format(...)`.
-- `NepaliDate#getMonthNameNepali()` → `d.locale("ne").getMonthName()`.
-- `NepaliDate#getDayNameNepali()` → `d.locale("ne").getDayName()`.
-- `formatDistanceNepali(a, b)` → `formatDistance(a, b, { locale: "ne" })`.
-- `formatDistanceToNowNepali(x)` → `formatDistanceToNow(x, { locale: "ne" })`.
-- `formatRelativeNepali(x, base?)` → `formatRelative(x, base, { locale: "ne" })`.
+- `src/internal.ts` — internal range-boundary helpers (not exported from the package entry).
+- `test/regressions.test.ts` — 34 new tests (28 of them fail against the pre-fix source).
 
-### Migration
+### Post-release review
+- CI, release and `prepublishOnly` now run `npm run build` **before** `npm run lint`. `dist/` is gitignored, so publint on a fresh checkout previously failed with seven missing-file errors.
 
-```ts
-// before
-NepaliDate.now().formatNepali("DD MMMM YYYY");
-formatBs(d, "YYYY-MM-DD", { nepali: true });
-formatDistanceToNowNepali(post.createdAt);
-formatFiscalYear(2081, { nepali: true });
+### Tooling
 
-// after — option A: per-call locale
-NepaliDate.now().locale("ne").format("DD MMMM YYYY");
-formatBs(d, "YYYY-MM-DD", { locale: "ne" });
-formatDistanceToNow(post.createdAt, { locale: "ne" });
-formatFiscalYear(2081, { locale: "ne" });
+- Toolchain upgraded to the 2026 stack: **tsup 9**, **TypeScript 6** (the JS-based release whose
+  type system matches TS 7), **Vitest 5**, Node **≥ 22**, ES2022 target.
+- `exports` map restructured to per-condition types (`import` → `.d.ts`, `require` → `.d.cts`).
+  CommonJS consumers on `moduleResolution: node16` previously received ESM type declarations
+  (`arethetypeswrong` reported *"Masquerading as ESM"*); it is now clean in every resolution mode.
+- `tsconfig.json`: ES2022 target/lib, `moduleDetection: force`, `verbatimModuleSyntax: true`.
+- Added a GitHub Actions CI workflow: typecheck → test → **publint** → build, on Node 22 and 24.
+- Added `publint` as a devDependency and a `npm run lint` script — it catches packaging mistakes
+  (bad `exports` maps, missing files, wrong `main`/`types`) before they reach a registry.
 
-// after — option B: set once globally
-NepaliDate.locale("ne");
-NepaliDate.now().format("DD MMMM YYYY");
-formatBs(d, "YYYY-MM-DD");
-formatDistanceToNow(post.createdAt);
-formatFiscalYear(2081);
-```
+### Known limitations (unchanged)
 
-The `CalendarMonth` / `CalendarDayCell` shapes still expose locale-independent `monthNameNepali` / `weekdayNameNepali` / `bsDayNepali` fields for bilingual UIs that want both forms in one render — those are *not* removed.
+- **BS 1975–1999 is not astronomically exact.** Falgun 1 lands on Feb 12 in ~23 of 25 years
+  (Kumbha sankranti should be Feb 13/14) and Baisakh 1 sits on April 13 for 25 consecutive
+  years. Every available reference table has the same defect, so there is no authoritative source
+  to correct it against — changing it would be a coin flip.
+- **BS 2091–2099 are projections** — the calendar committee has not finalised them.
+- `startOfFiscalYear()` / `endOfFiscalYear()` throw for dates in BS 1975 (months 1–3) and
+  BS 2099 (months 4–12): FY 1974/2099 does not exist inside the supported range.
 
 ---
 
-## 1.0.0 — initial release of `nepali-date-pro-max`
-
-### Conversion core
-- Bikram Sambat ↔ Gregorian conversion across **BS 1975–2099** (≈ AD 1918-04-13 to 2043-04-13).
-- Functional API: `bsToAd`, `adToBs`, `fromJsDate`, `bsWeekday`, `bsDayOfYear`, `bsFromDayOfYear`.
-- Calendar metadata: `daysInBsMonth`, `daysInBsYear`, `isBsLeapYear`, `BS_YEAR_DATA`, `FIRST_BS_YEAR`, `LAST_BS_YEAR`.
-- Token-based formatter (`formatBs`) supporting Devanagari output.
-- Strict parser (`parseBs`) accepting ASCII or Devanagari digits and `-` / `/` / `.` separators.
-- Devanagari helpers: `toDevanagariDigits`, `toAsciiDigits`.
-
-### `NepaliDate` class
-- Immutable BS datetime value with full date+time, arithmetic, comparison, formatting.
-- Factories: `NepaliDate.now/fromBs/fromAd/fromJsDate/parse`.
-- Predicates: `isWeekend`, `isLeapYear`, `isFirstDayOfMonth`, `isLastDayOfMonth`.
-- Bounds: `startOfDay/endOfDay/startOfMonth/endOfMonth/startOfYear/endOfYear`.
-
-### date-fns-style utility surface (90+ helpers)
-- Arithmetic: `addDays/subDays`, `addMonths/subMonths`, `addYears/subYears`, plus hour/minute/second/ms variants.
-- Setters: `setYear`, `setMonth`, `setDate`, `setDay`, `setDayOfYear`, `setHours/Minutes/Seconds/Milliseconds` — all immutable, day-clamping where appropriate.
-- Comparisons: `isSameDay/Month/Year/Week`, `isToday/Yesterday/Tomorrow`, `isThisMonth/Year/Week`, `isWeekend`, weekday-named predicates, `isFirstDayOfMonth/LastDayOfMonth/LeapYear`, `isBefore/After/Equal`, `isWithinInterval`, `areIntervalsOverlapping`.
-- Bounds: `startOfWeek/endOfWeek` (Sunday-start by default — Nepal standard).
-- Differences: `differenceInMilliseconds/Seconds/Minutes/Hours/Days/Weeks/Months/Years` plus calendar variants.
-- Interval enumerators: `eachDayOfInterval`, `eachWeekOfInterval`, `eachMonthOfInterval`, `eachYearOfInterval`, `eachWeekendOfInterval`.
-- Distance / relative: `formatDistance`, `formatDistanceToNow`, `formatRelative` — English or Devanagari Nepali.
-- Min/max/clamp: `min`, `max`, `clamp`, `closestTo`, `closestIndexTo`, `isValid`.
-
-### Cross-calendar range conversion
-- `convertAdRangeToBs` / `convertBsRangeToAd` — convert just the bounds.
-- `eachBsDayInAdRange` / `eachAdDayInBsRange` — enumerate every day across a range.
-- `eachBsMonthInAdRange` — enumerate every BS month touched by an AD range.
-- All accept `format` and `nepali` options for direct string output.
-
-### Calendar grid (UI-ready, Hamro-Patro–style)
-- `getCalendarMonth(year, month, options?)` — returns a fully-prepared 7-column grid of weeks with per-cell metadata (`bs`, `ad`, `weekday`, `bsDayNepali`, `adDay`, `isToday`, `isSaturday`, `isSunday`, `isWeekend`, `isCurrentMonth`).
-- `getCalendarYear(year, options?)` — full year of 12 month grids.
-- `getCalendarDay(date, options?)` — single-cell metadata for day-detail views.
-- `flattenCalendarMonth(month)` — drop the week grouping when not needed.
-- Options: `weekStartsOn`, `padding`, `today`, `weekendDays`, `locale: "en" | "ne"`.
-- Devanagari weekday headers, BS digits, and adjacent-month padding all pre-computed — UI code stays declarative.
-
-### Nepali fiscal year
-- `getFiscalYear`, `startOfFiscalYear`, `endOfFiscalYear`.
-- `formatFiscalYear` (e.g. `"2081/82"` or `"२०८१/८२"`).
-- `getFiscalQuarter`.
-
-### Engineering
-- TypeScript-first with strict + `noUncheckedIndexedAccess`.
-- Dual ESM (53 KB) + CJS (59 KB) build via `tsup`, full type declarations.
-- Zero runtime dependencies.
-- **112 unit tests** (round-trip across the entire BS year range, weekday correctness, format/parse, range conversion, fiscal year, distance, intervals, calendar grid).
-- MIT license.
+## 2.0.1 — Locale-data convenience + richer calendar cells (additive)

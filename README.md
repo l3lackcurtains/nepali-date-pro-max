@@ -64,7 +64,7 @@ yarn add     nepali-date-pro-max
 bun  add     nepali-date-pro-max
 ```
 
-Works in **Node.js 14+**, **Bun**, **Deno**, and modern browsers. Ships dual ESM + CJS — any module system works.
+Works in **Node.js 22+**, **Bun**, **Deno**, and modern browsers. Ships dual ESM + CJS — any module system works.
 
 ---
 
@@ -447,6 +447,7 @@ getFiscalQuarter(NepaliDate.fromBs(2081, 7, 1)); // 2 (Kartik-Poush)
 | `FIRST_BS_YEAR` | `1975` |
 | `LAST_BS_YEAR` | `2099` |
 | `BS_YEAR_DATA` | raw `[m1..m12, total]` table per year |
+| `BS_YEAR_TOTALS` | days per BS year (365 or 366), derived from `BS_YEAR_DATA` |
 | `ANCHOR_AD_YEAR` | `1918` (AD anchor for BS 1975-01-01) |
 | `ANCHOR_AD_MONTH` | `4` (April) |
 | `ANCHOR_AD_DAY` | `13` |

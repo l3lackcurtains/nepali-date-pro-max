@@ -68,6 +68,15 @@ import type { AdDate, BsDate, NepaliDateDetails } from "./types.js";
 const NPT_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
 const MS_PER_DAY = 86_400_000;
 
+/**
+ * Truncate toward zero, normalising `-0` to `0` so that strict equality
+ * checks (`Object.is`) behave as users expect.
+ */
+function wholeUnits(value: number): number {
+  const n = Math.trunc(value);
+  return n === 0 ? 0 : n;
+}
+
 export class NepaliDate {
   /** BS year (e.g. 2081). 1-indexed: 1=Baishakh, 12=Chaitra. */
   readonly #year: number;
@@ -635,6 +644,9 @@ export class NepaliDate {
   /**
    * Returns a new instance moved to the given weekday within the same week.
    * `weekday`: 0=Sunday … 6=Saturday. Default `weekStartsOn = 0` (Sunday).
+   *
+   * @throws RangeError if `weekday` is not an integer in 0..6, or if
+   * `weekStartsOn` is not an integer in 0..6.
    */
   setDay(
     weekday: number,
@@ -644,6 +656,9 @@ export class NepaliDate {
       throw new RangeError("setDay: weekday must be integer 0..6");
     }
     const start = options.weekStartsOn ?? 0;
+    if (!Number.isInteger(start) || start < 0 || start > 6) {
+      throw new RangeError("setDay: weekStartsOn must be integer 0..6");
+    }
     const curIdx = (((this.getDay() - start) % 7) + 7) % 7;
     const targetIdx = (((weekday - start) % 7) + 7) % 7;
     return this.addDays(targetIdx - curIdx);
@@ -734,11 +749,18 @@ export class NepaliDate {
 
   // ---------- Comparison ----------
 
-  /** Signed difference in whole days: `this - other`. */
+  /**
+   * Signed difference in whole days: `this - other`.
+   *
+   * Truncated toward zero, so two times less than a day apart are `0` days
+   * apart (matching {@link differenceInHours} and the date-fns convention).
+   * Use {@link differenceInCalendarDays} to count calendar-day boundaries
+   * instead of elapsed time.
+   */
   diffDays(other: NepaliDate): number {
-    return Math.round(
-      (this.toJsDateUTC().getTime() - other.toJsDateUTC().getTime()) / MS_PER_DAY,
-    );
+    const diff =
+      (this.toJsDateUTC().getTime() - other.toJsDateUTC().getTime()) / MS_PER_DAY;
+    return wholeUnits(diff);
   }
   /** Signed whole days, `this − other`. Alias of {@link diffDays}. */
   differenceInDays(other: NepaliDate): number {
@@ -746,19 +768,19 @@ export class NepaliDate {
   }
   /** Signed whole weeks, truncated toward zero. */
   differenceInWeeks(other: NepaliDate): number {
-    return Math.trunc(this.diffDays(other) / 7);
+    return wholeUnits(this.diffDays(other) / 7);
   }
   /** Signed whole hours, truncated toward zero. */
   differenceInHours(other: NepaliDate): number {
-    return Math.trunc(this.differenceInMilliseconds(other) / 3_600_000);
+    return wholeUnits(this.differenceInMilliseconds(other) / 3_600_000);
   }
   /** Signed whole minutes, truncated toward zero. */
   differenceInMinutes(other: NepaliDate): number {
-    return Math.trunc(this.differenceInMilliseconds(other) / 60_000);
+    return wholeUnits(this.differenceInMilliseconds(other) / 60_000);
   }
   /** Signed whole seconds, truncated toward zero. */
   differenceInSeconds(other: NepaliDate): number {
-    return Math.trunc(this.differenceInMilliseconds(other) / 1000);
+    return wholeUnits(this.differenceInMilliseconds(other) / 1000);
   }
   /** Signed milliseconds, `this − other`. */
   differenceInMilliseconds(other: NepaliDate): number {
@@ -782,7 +804,8 @@ export class NepaliDate {
     const earlier = sign === 1 ? other : this;
     let months = later.differenceInCalendarMonths(earlier);
     if (later.#day < earlier.#day) months -= 1;
-    return sign * Math.max(0, months);
+    if (months <= 0) return 0;
+    return sign * months;
   }
   /** Number of BS year-boundaries crossed (signed). */
   differenceInCalendarYears(other: NepaliDate): number {
@@ -790,7 +813,7 @@ export class NepaliDate {
   }
   /** Whole BS years between, signed. */
   differenceInYears(other: NepaliDate): number {
-    return Math.trunc(this.differenceInMonths(other) / 12);
+    return wholeUnits(this.differenceInMonths(other) / 12);
   }
   /** True if `this` precedes `other` (date+time). */
   isBefore(other: NepaliDate): boolean {
@@ -863,9 +886,14 @@ export class NepaliDate {
   /**
    * Returns a new instance at the start of the week. Default `weekStartsOn = 0`
    * (Sunday — the standard in Nepal). Time-of-day is preserved.
+   *
+   * @throws RangeError if `weekStartsOn` is not an integer in 0..6.
    */
   startOfWeek(options: { weekStartsOn?: number } = {}): NepaliDate {
     const start = options.weekStartsOn ?? 0;
+    if (!Number.isInteger(start) || start < 0 || start > 6) {
+      throw new RangeError(`startOfWeek: weekStartsOn must be integer 0..6`);
+    }
     const diff = (this.getDay() - start + 7) % 7;
     return this.addDays(-diff);
   }

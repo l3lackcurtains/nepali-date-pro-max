@@ -48,6 +48,7 @@ import {
   WEEKDAY_NAMES_NP,
 } from "./constants.js";
 import { daysInBsMonth } from "./data.js";
+import { isWithinSupportedRange, MS_PER_DAY } from "./internal.js";
 import { getLocale, type Locale, resolveGlobalLocale } from "./locale.js";
 import { NepaliDate } from "./nepali-date.js";
 import type { AdDate, BsDate } from "./types.js";
@@ -101,6 +102,8 @@ export interface CalendarDayCell {
   /**
    * `NepaliDate` instance — handy if the consumer wants to do arithmetic from
    * the cell (e.g. on click, navigate to that day's detail page).
+   *
+   * `null` for empty padding slots (see the `padding` option).
    */
   date: NepaliDate;
 }
@@ -170,6 +173,10 @@ export interface CalendarMonthOptions {
    * When `false`, the first row may have leading-empty slots and the last row
    * may end early — but no out-of-range cells are emitted. (Useful when the
    * calendar straddles the supported BS year range boundary.)
+   *
+   * Either way, a padding cell that would fall outside the supported BS range
+   * (only possible for BS 1975 month 1 and BS 2099 month 12) is emitted as an
+   * empty slot (`bs.year === 0`) instead of throwing.
    */
   padding?: boolean;
   /**
@@ -235,6 +242,14 @@ export function getCalendarMonth(
   const firstDay = NepaliDate.fromBs(year, month, 1);
   const lastDay = NepaliDate.fromBs(year, month, dim);
 
+  // Absolute bounds of the supported calendar, so that padding cells which
+  // would fall outside it (first/last supported month) become empty slots
+  // instead of throwing.
+  const firstAd = firstDay.toAd();
+  const lastAd = lastDay.toAd();
+  const firstAdTs = Date.UTC(firstAd.year, firstAd.month - 1, firstAd.day);
+  const lastAdTs = Date.UTC(lastAd.year, lastAd.month - 1, lastAd.day);
+
   // Number of leading adjacent-month cells:
   const leadingPad = (((firstDay.getDay() - weekStartsOn) % 7) + 7) % 7;
 
@@ -244,6 +259,10 @@ export function getCalendarMonth(
   // Leading days
   if (padding) {
     for (let i = leadingPad; i > 0; i--) {
+      if (!isWithinSupportedRange(firstAdTs - i * MS_PER_DAY)) {
+        cells.push(EMPTY_CELL);
+        continue;
+      }
       const d = firstDay.addDays(-i);
       cells.push(buildCell(d, false, today, weekendDays, loc));
     }
@@ -266,6 +285,10 @@ export function getCalendarMonth(
     const need = 7 - remainder;
     for (let i = 1; i <= need; i++) {
       if (padding) {
+        if (!isWithinSupportedRange(lastAdTs + i * MS_PER_DAY)) {
+          cells.push(EMPTY_CELL);
+          continue;
+        }
         const d = lastDay.addDays(i);
         cells.push(buildCell(d, false, today, weekendDays, loc));
       } else {

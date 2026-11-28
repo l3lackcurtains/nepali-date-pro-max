@@ -34,7 +34,7 @@ import { /* ... */ } from "nepali-date-pro-max";
 | **Duration between two moments** (no suffix) | `formatDistance(a, b, options?)` |
 | **Smart relative** ("yesterday" / "हिजो" / "३ दिनमा") | `formatRelative(input, base?, options?)` |
 | Coerce any input → `NepaliDate` | `toNepaliDate(input)` |
-| Add / subtract calendar units | `addDays`, `addMonths`, `addYears`, `addHours`, `addMinutes`, `addSeconds`, `addMilliseconds` (and `subX`) |
+| Add / subtract calendar units | `addDays`, `addMonths`, `addYears`, `addHours`, `addMinutes`, `addSeconds`, `addMilliseconds` (and the matching `subDays`, `subMonths`, `subYears`, `subHours`, `subMinutes`, `subSeconds`, `subMilliseconds`) |
 | Set a field (immutably) | `setYear`, `setMonth`, `setDate`, `setDay`, `setDayOfYear`, `setHours`, `setMinutes`, `setSeconds`, `setMilliseconds` |
 | Calendar bounds | `startOfDay`, `startOfWeek`, `startOfMonth`, `startOfYear` (and `endOf...`) |
 | Compare two BS dates | `differenceInDays`, `differenceInMonths`, `differenceInYears`, `isBefore`, `isAfter`, `isSameDay`, `isSameMonth`, `isSameYear`, `isSameWeek` |
@@ -83,6 +83,7 @@ const ANCHOR_AD_YEAR: 1918;
 const ANCHOR_AD_MONTH: 4;
 const ANCHOR_AD_DAY: 13;
 const BS_YEAR_DATA: readonly (readonly number[])[];
+const BS_YEAR_TOTALS: readonly number[];             // days per BS year (365 | 366)
 function daysInBsMonth(year: number, month: number): number;   // 29..32
 function daysInBsYear(year: number): number;                    // 365 | 366
 function isBsLeapYear(year: number): boolean;
@@ -248,6 +249,12 @@ function getLocale(name: string): Locale;
 function hasLocale(name: string): boolean;
 function listLocales(): string[];
 function registerLocale(locale: Locale): void;
+
+// Locale-data convenience helpers (accept a locale name OR a Locale object;
+// default to the global locale).
+function getMonthNames(locale?: string | Locale, length?: "long" | "short"): readonly string[];
+function getWeekdayNames(locale?: string | Locale, length?: "long" | "short" | "min"): readonly string[];
+function localizeDigits(value: number | string, locale?: string | Locale): string;
 
 // On the class — same shape as Day.js:
 NepaliDate.locale();           // → current global name
@@ -533,7 +540,7 @@ Every public symbol exported from `"nepali-date-pro-max"`. Listed verbatim so AI
 `bsToAd` · `adToBs` · `fromJsDate` · `bsWeekday` · `bsDayOfYear` · `bsFromDayOfYear` · `toNepaliDate`
 
 ### Calendar metadata
-`FIRST_BS_YEAR` · `LAST_BS_YEAR` · `BS_YEAR_DATA` · `daysInBsMonth` · `daysInBsYear` · `isBsLeapYear` · `ANCHOR_AD_YEAR` · `ANCHOR_AD_MONTH` · `ANCHOR_AD_DAY`
+`FIRST_BS_YEAR` · `LAST_BS_YEAR` · `BS_YEAR_DATA` · `BS_YEAR_TOTALS` · `daysInBsMonth` · `daysInBsYear` · `isBsLeapYear` · `ANCHOR_AD_YEAR` · `ANCHOR_AD_MONTH` · `ANCHOR_AD_DAY`
 
 ### Names & digits
 `BS_MONTH_NAMES` · `BS_MONTH_NAMES_SHORT` · `BS_MONTH_NAMES_NP` · `AD_MONTH_NAMES` · `AD_MONTH_NAMES_SHORT` · `WEEKDAY_NAMES` · `WEEKDAY_NAMES_SHORT` · `WEEKDAY_NAMES_MIN` · `WEEKDAY_NAMES_NP` · `WEEKDAY_NAMES_NP_SHORT` · `DEVANAGARI_DIGITS` · `toDevanagariDigits` · `toAsciiDigits`
@@ -542,7 +549,7 @@ Every public symbol exported from `"nepali-date-pro-max"`. Listed verbatim so AI
 `parseBs` · `formatBs`
 
 ### Locale
-`Locale` · `LocaleRelativeTime` · `getGlobalLocale` · `setGlobalLocale` · `getLocale` · `hasLocale` · `listLocales` · `registerLocale`
+`Locale` · `LocaleRelativeTime` · `getGlobalLocale` · `setGlobalLocale` · `getLocale` · `hasLocale` · `listLocales` · `registerLocale` · `getMonthNames` · `getWeekdayNames` · `localizeDigits`
 
 ### `NepaliDate` class
 `NepaliDate` (statics: `now`, `fromBs`, `fromAd`, `fromJsDate`, `parse`, `locale`)

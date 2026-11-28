@@ -23,7 +23,8 @@
  *   { year: 2024, month: 4, day: 17 },
  *   { format: "DD MMMM YYYY" },
  * )
- * // → ["13 Baishakh 2081", "14 Baishakh 2081", … "17 Baishakh 2081"]
+ * // → ["01 Baishakh 2081", "02 Baishakh 2081", … "05 Baishakh 2081"]
+ * //   (AD 2024-04-13 is Baishakh 1, 2081 — the Nepali New Year)
  *
  * @example
  * // Devanagari output:
@@ -33,6 +34,7 @@
 
 import { adToBs, bsToAd } from "./convert.js";
 import { type FormatOptions, formatBs } from "./format.js";
+import { monthStepIsSupported } from "./internal.js";
 import { NepaliDate } from "./nepali-date.js";
 import type { AdDate, BsDate } from "./types.js";
 
@@ -126,7 +128,7 @@ export function convertAdRangeToBs(
  *   new Date("2024-04-15"),
  *   { format: "DD MMMM YYYY" },
  * )
- * // → ["13 Baishakh 2081", "14 Baishakh 2081", "15 Baishakh 2081"]
+ * // → ["01 Baishakh 2081", "02 Baishakh 2081", "03 Baishakh 2081"]
  */
 export function eachBsDayInAdRange(
   start: AdInput,
@@ -200,6 +202,8 @@ export function eachBsMonthInAdRange(
         ? formatBs(bs, options.format, { locale: options.locale })
         : bs,
     );
+    // Stop before stepping past the last supported BS month.
+    if (!monthStepIsSupported(cur, sign)) break;
     cur = cur.addMonths(sign);
   }
   return out as BsDate[] | string[];

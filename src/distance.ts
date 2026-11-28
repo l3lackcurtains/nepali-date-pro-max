@@ -20,7 +20,6 @@
  * `NepaliDate.parse(s)` and pass the instance.
  */
 
-import { isSameDay, isTomorrow, isYesterday } from "./comparisons.js";
 import {
   differenceInCalendarDays,
   differenceInMilliseconds,
@@ -131,11 +130,11 @@ function relativeCore(
   loc: Locale,
 ): string {
   const S = resolveRelativeTime(loc);
-  if (isSameDay(d, base)) return S.today;
-  if (isYesterday(d) && base.isSameDay(NepaliDate.now())) return S.yesterday;
-  if (isTomorrow(d) && base.isSameDay(NepaliDate.now())) return S.tomorrow;
-
+  // Every phrase below is relative to `base` (which defaults to now).
   const days = differenceInCalendarDays(d, base);
+  if (days === 0) return S.today;
+  if (days === -1) return S.yesterday;
+  if (days === 1) return S.tomorrow;
   if (days > 0 && days <= 7) return S.inNDays(days);
   if (days < 0 && days >= -7) return S.nDaysAgo(-days);
   return d.format("YYYY-MM-DD", { locale: loc });
@@ -172,7 +171,7 @@ export function formatDistance(
  *
  * @example
  * formatDistanceToNow(post.createdAt)                       // "5 minutes ago"
- * formatDistanceToNow(Date.now() + 86_400_000, { locale: "ne" }) // "१ दिन पछि"
+ * formatDistanceToNow(Date.now() + 86_400_000, { locale: "ne" }) // "लगभग १ दिन पछि"
  */
 export function formatDistanceToNow(
   input: DateInput,

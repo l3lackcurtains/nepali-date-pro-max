@@ -14,11 +14,14 @@
  *   - **2000–2090**: aligned with the authoritative table maintained at
  *     https://github.com/subeshb1/Nepali-Date — used by Hamro Patro and
  *     several production calendar apps. Includes the Nepal Calendar Committee's
- *     late adjustments to years 2087–2089.
- *   - **1975–1999** and **2091–2099**: hand-curated from historical almanacs;
- *     verified by round-trip tests + reference dates (Nepal New Year,
- *     Republic Day 2065/2/15, Constitution Day 2072/6/3, etc.). Years past
- *     2090 are projections — the calendar committee has not yet finalised them.
+ *     late adjustments to years 2084–2089 (upstream commit `fa1aad70`,
+ *     "fix(ISS-73): month days for 2084-2086", 2026-10-26).
+ *   - **1975–1999**: hand-curated from historical almanacs; cross-checked
+ *     against two independent implementations (the `nepali-date-utils`
+ *     table and the `nepali-datetime` / `npdatetime` tables) which agree
+ *     with each other for every year of this block.
+ *   - **2091–2099**: projections — the calendar committee has not yet
+ *     finalised them.
  *
  * Each year has its OWN array (no aliasing). A bad reused-template alias was
  * the root cause of multi-year divergences in earlier versions.
@@ -35,14 +38,14 @@ export const ANCHOR_WEEKDAY = 6; // Saturday (0=Sunday … 6=Saturday)
 
 const Y: number[][] = [];
 
-// ─── 1975–1999 (hand-curated, round-trip verified) ───
+// ─── 1975–1999 (hand-curated, cross-checked against two independent tables) ───
 Y[1975] = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
 Y[1976] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31];
 Y[1977] = [30, 32, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31];
 Y[1978] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[1979] = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
 Y[1980] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31];
-Y[1981] = [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31];
+Y[1981] = [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30];
 Y[1982] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[1983] = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
 Y[1984] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31];
@@ -58,8 +61,8 @@ Y[1993] = [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[1994] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[1995] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30];
 Y[1996] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31];
-Y[1997] = [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30];
-Y[1998] = [31, 31, 32, 31, 32, 30, 30, 29, 30, 29, 30, 30];
+Y[1997] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
+Y[1998] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[1999] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31];
 
 // ─── 2000–2090 (from subeshb1/Nepali-Date — authoritative) ───
@@ -147,9 +150,9 @@ Y[2080] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30];
 Y[2081] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31];
 Y[2082] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
 Y[2083] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
-Y[2084] = [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31];
-Y[2085] = [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31];
-Y[2086] = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30];
+Y[2084] = [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30];
+Y[2085] = [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30];
+Y[2086] = [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30];
 Y[2087] = [31, 31, 32, 31, 31, 31, 30, 30, 29, 30, 30, 30];
 Y[2088] = [30, 31, 32, 32, 30, 31, 30, 30, 29, 30, 30, 30];
 Y[2089] = [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30];

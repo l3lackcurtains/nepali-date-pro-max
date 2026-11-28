@@ -120,8 +120,8 @@ const EN_RELATIVE: LocaleRelativeTime = {
   today: "today",
   yesterday: "yesterday",
   tomorrow: "tomorrow",
-  inNDays: (n) => `in ${n} days`,
-  nDaysAgo: (n) => `${n} days ago`,
+  inNDays: (n) => `in ${n} day${n === 1 ? "" : "s"}`,
+  nDaysAgo: (n) => `${n} day${n === 1 ? "" : "s"} ago`,
 };
 
 const NE_RELATIVE: LocaleRelativeTime = {
